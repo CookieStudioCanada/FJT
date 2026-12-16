@@ -1,10 +1,26 @@
 let chart = null;
 
+function parseDecimal(value) {
+    let text = String(value ?? '').trim().replace(/\s/g, '');
+    if (!text) return 0;
+    if (text.includes(',') && text.includes('.')) {
+        if (text.lastIndexOf(',') > text.lastIndexOf('.')) {
+            text = text.replace(/\./g, '').replace(',', '.');
+        } else {
+            text = text.replace(/,/g, '');
+        }
+    } else {
+        text = text.replace(',', '.');
+    }
+    const number = parseFloat(text);
+    return Number.isFinite(number) ? number : 0;
+}
+
 function calculateCompoundInterest() {
-    const principal = parseFloat(document.getElementById('principal').value) || 0;
-    const rate = parseFloat(document.getElementById('rate').value) || 0;
-    const time = parseInt(document.getElementById('time').value) || 0;
-    const contribution = parseFloat(document.getElementById('newContribution').value) || 0;
+    const principal = parseDecimal(document.getElementById('principal').value);
+    const rate = parseDecimal(document.getElementById('rate').value);
+    const time = parseDecimal(document.getElementById('time').value);
+    const contribution = parseDecimal(document.getElementById('newContribution').value);
     const frequency = document.getElementById('frequency').value;
     
     // Convert frequency to number of times per year

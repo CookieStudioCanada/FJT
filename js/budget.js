@@ -20,6 +20,27 @@ function updateTotals() {
     document.getElementById('totalDepenses').textContent = formatCurrency(totalDepenses);
     document.getElementById('argentDisponible').textContent = formatCurrency(argentDisponible);
 
+    const stat = document.getElementById('budgetDisponibleStat');
+    const fill = document.getElementById('budgetMeterFill');
+    const label = document.getElementById('budgetMeterLabel');
+
+    if (stat) {
+        stat.textContent = formatCurrency(argentDisponible);
+        stat.classList.toggle('is-negative', argentDisponible < 0);
+    }
+
+    if (fill && label) {
+        if (totalRevenus <= 0) {
+            fill.style.width = '0%';
+            fill.classList.remove('is-over');
+            label.textContent = 'Entrez un revenu pour voir la part des dépenses.';
+        } else {
+            const ratio = totalDepenses / totalRevenus;
+            fill.style.width = `${Math.min(ratio, 1) * 100}%`;
+            fill.classList.toggle('is-over', ratio > 1);
+            label.textContent = `Dépenses : ${Math.round(ratio * 100)} % des revenus`;
+        }
+    }
 }
 
 // Helper function to get all budget data
@@ -81,4 +102,6 @@ function resetBudget() {
     
     // Mettre à jour les totaux
     updateTotals();
-} 
+}
+
+document.addEventListener('DOMContentLoaded', updateTotals); 

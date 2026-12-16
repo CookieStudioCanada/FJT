@@ -129,7 +129,7 @@ function calculateTotalTax() {
     
     if (isNaN(totalIncome) || totalIncome === 0) {
         console.log("Invalid or zero total income");
-        document.getElementById('result').innerHTML = 'Veuillez entrer un chiffre valide dans au moins une catégorie.';
+        document.querySelector('#Tax .calculator-result').innerHTML = '<div class="result"><p>Veuillez entrer un chiffre valide dans au moins une catégorie.</p></div>';
         return;
     }
 
@@ -173,7 +173,7 @@ function calculateTotalTax() {
 
     } catch (error) {
         console.error("Error during tax calculation:", error);
-        document.getElementById('result').innerHTML = 'Une erreur est survenue lors du calcul.';
+        document.querySelector('#Tax .calculator-result').innerHTML = '<div class="result"><p>Une erreur est survenue lors du calcul.</p></div>';
     }
 }
 
@@ -200,6 +200,21 @@ function displayTaxResults(
     const resultHTML = `
         <div class="result">
             <h4>Résultats du calcul d'impôts</h4>
+
+            <div class="hud-stats">
+                <div class="hud-stat">
+                    <span class="hud-stat-label">Total des impôts</span>
+                    <span class="hud-stat-value">${formatCurrency(totalTax)}</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="hud-stat-label">Taux effectif</span>
+                    <span class="hud-stat-value">${effectiveTaxRate.toFixed(2)} %</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="hud-stat-label">Taux marginal</span>
+                    <span class="hud-stat-value">${marginalTaxRate.toFixed(2)} %</span>
+                </div>
+            </div>
             
             <div class="result-group">
                 <h5 class="mb-3">Revenus bruts</h5>
@@ -269,8 +284,8 @@ function displayTaxResults(
                 </div>
             </div>
 
-            <div class="result-group">
-                <h5 class="mb-3">Détails du calcul</h5>
+            <details class="hud-details">
+                <summary>Détail des paliers</summary>
                 <div class="calculation-logs">
                     <div class="log-section">
                         <h6>Calcul de l'impôt fédéral</h6>
@@ -281,7 +296,7 @@ function displayTaxResults(
                         ${quebecLogs.map(log => `<div class="log-entry">${log}</div>`).join('')}
                     </div>
                 </div>
-            </div>
+            </details>
 
             <div class="result-total">
                 <div class="result-row">

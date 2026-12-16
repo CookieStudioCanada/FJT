@@ -8,28 +8,81 @@ const calculator = {
         20: 0       // 20% et plus
     },
 
+    // Barèmes 2026. Les plafonds sont cumulatifs : chaque taux s'applique
+    // à la portion comprise entre le plafond précédent et celui-ci.
+    // Montréal : ville.montreal.qc.ca. Laval, Gatineau (depuis le 25 février),
+    // Brossard, Lévis, Sherbrooke et Québec : pages municipales 2026.
+    // Longueuil : barème municipal 2026 (3 % au-delà de 630 100 $).
     WELCOME_TAX_RATES: {
         montreal: [
-            { limit: 61500, rate: 0.005 },
-            { limit: 307800, rate: 0.01 },
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
             { limit: 552300, rate: 0.015 },
             { limit: 1104700, rate: 0.02 },
             { limit: 2136500, rate: 0.025 },
             { limit: 3113000, rate: 0.035 },
             { limit: Infinity, rate: 0.04 }
         ],
-        longueuil: [
-            { limit: 58900, rate: 0.005 },
-            { limit: 294600, rate: 0.01 },
-            { limit: 508699, rate: 0.015 },
+        laval: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 500000, rate: 0.015 },
+            { limit: Infinity, rate: 0.03 }
+        ],
+        gatineau: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 500000, rate: 0.015 },
             { limit: Infinity, rate: 0.03 }
         ],
         brossard: [
-            { limit: 58900, rate: 0.005 },
-            { limit: 294600, rate: 0.01 },
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
             { limit: 500000, rate: 0.015 },
             { limit: Infinity, rate: 0.03 }
+        ],
+        levis: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 500000, rate: 0.015 },
+            { limit: Infinity, rate: 0.03 }
+        ],
+        sherbrooke: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 500000, rate: 0.015 },
+            { limit: Infinity, rate: 0.03 }
+        ],
+        quebec: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 500000, rate: 0.015 },
+            { limit: 750000, rate: 0.025 },
+            { limit: Infinity, rate: 0.03 }
+        ],
+        longueuil: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: 630100, rate: 0.015 },
+            { limit: Infinity, rate: 0.03 }
+        ],
+        autre: [
+            { limit: 62900, rate: 0.005 },
+            { limit: 315000, rate: 0.01 },
+            { limit: Infinity, rate: 0.015 }
         ]
+    },
+
+    CITY_LABELS: {
+        montreal: 'Montréal',
+        laval: 'Laval',
+        gatineau: 'Gatineau',
+        brossard: 'Brossard',
+        levis: 'Lévis',
+        sherbrooke: 'Sherbrooke',
+        quebec: 'Québec',
+        longueuil: 'Longueuil',
+        autre: 'Autre municipalité'
     },
 
     // Utility methods
@@ -46,23 +99,42 @@ const calculator = {
         return 0;
     },
 
-    calculateWelcomeTax(price, city) {
-        if (!city || !this.WELCOME_TAX_RATES[city]) return 0;
-        
+    welcomeTaxLines(price, city) {
         const rates = this.WELCOME_TAX_RATES[city];
-        let tax = 0;
-        let remainingPrice = price;
+        if (!rates || price <= 0) return [];
+
+        const lines = [];
         let previousLimit = 0;
 
         for (const bracket of rates) {
-            const bracketAmount = Math.min(Math.max(remainingPrice, 0), bracket.limit - previousLimit);
-            tax += bracketAmount * bracket.rate;
-            remainingPrice -= bracketAmount;
+            if (price <= previousLimit) break;
+            const upper = Math.min(price, bracket.limit);
+            const slice = upper - previousLimit;
+            if (slice > 0) {
+                lines.push({
+                    from: previousLimit,
+                    to: upper,
+                    rate: bracket.rate,
+                    amount: slice * bracket.rate
+                });
+            }
             previousLimit = bracket.limit;
-            if (remainingPrice <= 0) break;
+            if (price <= bracket.limit) break;
         }
 
-        return tax;
+        return lines;
+    },
+
+    calculateWelcomeTax(price, city) {
+        return this.welcomeTaxLines(price, city)
+            .reduce((sum, line) => sum + line.amount, 0);
+    },
+
+    formatRate(rate) {
+        return `${(rate * 100).toLocaleString('fr-CA', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1
+        })} %`;
     },
 
     calculateMonthlyPayment(principal, annualRate, years) {
@@ -139,9 +211,35 @@ const calculator = {
 
     // Results display
     displayResults(data) {
+        const lines = this.welcomeTaxLines(data.price, data.city);
+        const cityLabel = this.CITY_LABELS[data.city] || '';
+        const bracketRows = lines.length
+            ? lines.map(line => `
+                <div class="result-row">
+                    <span class="result-label">${this.formatMoney(line.from)} à ${this.formatMoney(line.to)} (${this.formatRate(line.rate)})</span>
+                    <span class="result-value">${this.formatMoney(line.amount)}</span>
+                </div>
+            `).join('')
+            : `<p class="hud-note">Sélectionnez une ville pour estimer les droits de mutation.</p>`;
+
         const resultHTML = `
             <div class="result">
                 <h4>Résultats du calcul hypothécaire</h4>
+
+                <div class="hud-stats">
+                    <div class="hud-stat">
+                        <span class="hud-stat-label">Paiement mensuel</span>
+                        <span class="hud-stat-value">${this.formatMoney(data.monthlyPayment)}</span>
+                    </div>
+                    <div class="hud-stat">
+                        <span class="hud-stat-label">Droits de mutation</span>
+                        <span class="hud-stat-value">${this.formatMoney(data.welcomeTax)}</span>
+                    </div>
+                    <div class="hud-stat">
+                        <span class="hud-stat-label">Coûts initiaux</span>
+                        <span class="hud-stat-value">${this.formatMoney(data.downPayment + data.welcomeTax)}</span>
+                    </div>
+                </div>
                 
                 <div class="result-group">
                     <h5 class="mb-4">Faits et hypothèses</h5>
@@ -202,10 +300,16 @@ const calculator = {
                         <span class="result-value">${this.formatMoney(data.downPayment)}</span>
                     </div>
                     <div class="result-row">
-                        <span class="result-label">Droits de mutation :</span>
+                        <span class="result-label">Droits de mutation${cityLabel ? ` (${cityLabel})` : ''} :</span>
                         <span class="result-value">${this.formatMoney(data.welcomeTax)}</span>
                     </div>
                 </div>
+
+                <details class="hud-details">
+                    <summary>Détail des tranches de mutation</summary>
+                    ${bracketRows}
+                    <p class="hud-note">La base légale est le plus élevé du prix payé, du prix inscrit à l'acte et de la valeur au rôle multipliée par le facteur comparatif. Ce calcul utilise le prix d'achat saisi. Barème 2026.</p>
+                </details>
 
                 <div class="result-total mt-5">
                     <div class="result-row">
